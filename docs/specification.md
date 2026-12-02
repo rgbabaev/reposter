@@ -124,7 +124,7 @@ File-only settings: password, bind address, public origin, trusted proxy setting
 
 Run one application process. Start recovery and email workers without browser access. Support graceful shutdown and bounded connector retries. Respect Telegram wait responses. Provide a health endpoint without secret values. Use UTC for storage and display. Label displayed times as UTC.
 
-Support a regular Node.js process and an optional container. Store the database and session on a persistent local volume. Do not run two instances against the same data directory. Basic backup is an operator action: stop the process and copy the data directory. Automated backup and restore are later work.
+Support a regular Node.js process, an optional container, and a Linux single executable that includes the server, browser UI, SQL migrations, and Telegram setup CLI. Keep protected configuration external. Store the database and session on a persistent local volume. Do not run two instances against the same data directory. Basic backup is an operator action: stop the process and copy the data directory. Automated backup and restore are later work.
 
 ## 9. Phase 2: publication
 

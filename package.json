@@ -13,12 +13,15 @@
   },
   "scripts": {
     "build": "npm run build -w shared && npm run build -w server && npm run build -w client",
+    "build:sea": "npm run build && node scripts/build-sea.mjs",
     "start": "npm run start -w server",
     "setup:telegram": "npm run setup:telegram -w server",
     "check": "tsc -p shared && tsc -p server --noEmit && tsc -p client"
   },
   "devDependencies": {
-    "typescript": "5.9.3",
-    "@types/node": "24.10.1"
+    "@types/node": "24.10.1",
+    "esbuild": "0.28.2",
+    "postject": "1.0.0-alpha.6",
+    "typescript": "5.9.3"
   }
 }

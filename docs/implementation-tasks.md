@@ -333,3 +333,9 @@ Local verification for tasks 18–19 and the remaining operator checklist: [upda
 - [x] Show the blocking run's state, offer confirmed cancellation of queued/failed runs, refresh deletion/editing controls and disable blocked Run Now.
 - [x] Preserve pause state, message tracking and running/uncertain restrictions.
 - Check: build/type checks, cancellation/deletion regressions and disposable API/browser checks. See [update-checks.md](update-checks.md).
+
+### 49. Build a Linux single executable
+
+- [x] Bundle server dependencies, browser assets, migrations, and the Telegram setup CLI into one Node.js 24 SEA.
+- [x] Build and upload Linux x64 and ARM64 archives with GitHub Actions. Document binary setup in the README.
+- Check: run outside the checkout with an empty `PATH`, verify UI and API responses, apply migrations to a fresh database, and reuse a database from the regular Node.js build.
