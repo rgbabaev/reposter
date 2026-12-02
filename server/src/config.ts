@@ -1,7 +1,8 @@
 import type { NotificationDestination } from "@monitor/shared";
 import { isIP } from "node:net";
 import { readFileSync, statSync, lstatSync } from "node:fs";
-import { isAbsolute, resolve } from "node:path";
+import { dirname, isAbsolute, resolve } from "node:path";
+import { isSea } from "node:sea";
 import { fileURLToPath } from "node:url";
 export type TelegramNotificationTarget = NotificationDestination;
 export interface TelegramNotificationsConfig {
@@ -29,9 +30,11 @@ export interface Config {
     to: string;
   };
 }
-export const repositoryRoot = fileURLToPath(new URL("../../", import.meta.url));
+export const applicationRoot = isSea()
+  ? dirname(process.execPath)
+  : fileURLToPath(new URL("../../", import.meta.url));
 export function loadConfig(
-  path = process.env.MONITOR_CONFIG || resolve(repositoryRoot, "config.json"),
+  path = process.env.MONITOR_CONFIG || resolve(applicationRoot, "config.json"),
 ): Config {
   if (!isAbsolute(path))
     throw new Error("MONITOR_CONFIG: must be an absolute path");
@@ -101,7 +104,7 @@ export function loadConfig(
     );
   for (const key of ["databasePath", "sessionPath"]) {
     check(text(x[key]), key, "must be a non-empty path");
-    if (text(x[key])) x[key] = resolve(repositoryRoot, x[key]);
+    if (text(x[key])) x[key] = resolve(applicationRoot, x[key]);
   }
   if (text(x.sessionPath)) {
     try {

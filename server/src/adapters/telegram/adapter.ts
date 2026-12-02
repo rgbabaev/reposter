@@ -1,3 +1,4 @@
+import { isSea } from "node:sea";
 import { findTelegramMatchImages, downloadTelegramMatchImage } from "./match-images.js";
 import type { MatchImageRequest } from "../../connector.js";
 import { sendTelegramReport } from "./notifications.js";
@@ -47,8 +48,9 @@ export class TelegramConnector implements Connector {
         publication: true,
         deletion: true,
       },
-      instruction:
-        "Run MONITOR_CONFIG=/absolute/path/config.json npm run setup:telegram, then restart the application.",
+      instruction: isSea()
+        ? "MONITOR_CONFIG=/absolute/path/config.json ./reposter setup:telegram"
+        : "Run MONITOR_CONFIG=/absolute/path/config.json npm run setup:telegram, then restart the application.",
       retryAt: this.retryAt ? new Date(this.retryAt).toISOString() : undefined,
     };
   }

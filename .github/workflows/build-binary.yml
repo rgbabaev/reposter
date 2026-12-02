@@ -1,0 +1,39 @@
+name: Build Linux binary
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: npm run build:sea
+      - name: Smoke-test and package the binary
+        run: |
+          env PATH= ./dist/reposter --help
+          tar -czf "reposter-linux-${{ matrix.arch }}.tar.gz" config.example.json -C dist reposter
+      - uses: actions/upload-artifact@v7
+        with:
+          path: reposter-linux-${{ matrix.arch }}.tar.gz
+          archive: false
+          if-no-files-found: error

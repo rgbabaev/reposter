@@ -2,6 +2,7 @@
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { mkdirSync, chmodSync, readdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { getAsset, getAssetKeys, isSea } from "node:sea";
 export class Storage {
   private db: DatabaseSync;
   constructor(path: string) {
@@ -17,14 +18,23 @@ export class Storage {
     this.db.exec(
       "CREATE TABLE IF NOT EXISTS migrations(version TEXT PRIMARY KEY, applied_at TEXT NOT NULL)",
     );
-    const directory = new URL("../migrations/", import.meta.url);
-    for (const file of readdirSync(directory)
-      .filter((f) => /^\d+.*\.sql$/.test(f))
-      .sort()) {
+    const directory = isSea()
+      ? undefined
+      : new URL("../migrations/", import.meta.url);
+    const prefix = "migrations/";
+    const files = directory
+      ? readdirSync(directory)
+      : getAssetKeys()
+          .filter((key) => key.startsWith(prefix))
+          .map((key) => key.slice(prefix.length));
+    for (const file of files.filter((f) => /^\d+.*\.sql$/.test(f)).sort()) {
       if (this.get("SELECT version FROM migrations WHERE version=?", file))
         continue;
       this.transaction(() => {
-        this.db.exec(readFileSync(new URL(file, directory), "utf8"));
+        const sql = directory
+          ? readFileSync(new URL(file, directory), "utf8")
+          : getAsset(prefix + file, "utf8");
+        this.db.exec(sql);
         this.run(
           "INSERT INTO migrations VALUES(?,?)",
           file,

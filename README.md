@@ -2,7 +2,24 @@
 
 Monitor Telegram chats and forum topics with text and attachment rules. Receive matches by email. Create reusable posts and schedule publication with replacement in groups and forum topics.
 
-## Setup
+## Run the Linux binary
+
+The executable includes Node.js, the web UI, and the Telegram setup CLI. On GitHub, open **Actions → Build Linux binary**, select a successful run, and download the archive for your Linux host. Use `reposter-linux-x64.tar.gz` for `x86_64` or `reposter-linux-arm64.tar.gz` for `aarch64`. Run `uname -m` if you need to check.
+
+Extract the archive in the directory where you want to run Reposter. Use the ARM64 filename in the command if you downloaded that build.
+
+```sh
+tar -xzf reposter-linux-x64.tar.gz
+install -m 600 config.example.json config.json
+```
+
+Edit `config.json` with your web login password, Telegram API ID and hash, and SMTP settings. Set `databasePath` to `data/monitor.sqlite` and `sessionPath` to `data/telegram/session`, or use absolute paths to reuse existing data. The example listens at `http://127.0.0.1:3000`. For another address, set `bind` and `publicOrigin` to match how you will connect. [Get Telegram API credentials](https://my.telegram.org).
+
+Run `./reposter setup:telegram` in an interactive terminal. Scan the QR code in **Telegram → Settings → Devices → Link Desktop Device** and enter your Telegram two-step verification password if prompted. Then run `./reposter`, open the configured `publicOrigin`, and sign in.
+
+The executable reads `config.json` from its own directory. Set `MONITOR_CONFIG` to an absolute path to use a different file. Keep the config, database, and Telegram session when replacing the executable. For a local build, use Node.js 24.19.0, run `npm ci` and `npm run build:sea`, and place `dist/reposter` and `config.example.json` in your deployment directory. See [single-executable deployment](docs/operations.md#single-executable-deployment).
+
+## Setup from source
 
 Requires Node.js 24.19.0 (`.nvmrc`).
 
@@ -41,6 +58,7 @@ Use **More → Posts** to create text/image posts and publish now. Use **More �
 | Command | Purpose |
 | --- | --- |
 | `npm run build` | Build server and UI |
+| `npm run build:sea` | Build the Linux executable at `dist/reposter` |
 | `npm run check` | Check TypeScript |
 | `npm run setup:telegram` | Authorize Telegram |
 | `npm start` | Start the application |

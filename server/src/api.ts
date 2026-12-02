@@ -1,9 +1,9 @@
 import { MatchImages } from "./match-images.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
-import { extname, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
-import type { Config } from "./config.js";
+import { extname, relative, resolve, sep } from "node:path";
+import { getAsset, isSea } from "node:sea";
+import { applicationRoot, type Config } from "./config.js";
 import type { EmailWorker } from "./email.js";
 import { validateRule } from "./rules.js";
 import { Sources } from "./sources.js";
@@ -278,9 +278,7 @@ export class Api {
       }
       if (req.method !== "GET" && req.method !== "HEAD")
         throw new HttpError(405, "Method not allowed.");
-      const root = resolve(
-        fileURLToPath(new URL("../../client/dist/", import.meta.url)),
-      );
+      const root = resolve(applicationRoot, "client/dist");
       let decoded: string;
       try {
         decoded = decodeURIComponent(path);
@@ -293,7 +291,11 @@ export class Api {
       const file = extname(decoded) ? asset : resolve(root, "index.html");
       let content: Buffer;
       try {
-        content = await readFile(file);
+        content = isSea()
+          ? Buffer.from(
+              getAsset("client/" + relative(root, file).split(sep).join("/")),
+            )
+          : await readFile(file);
       } catch {
         throw new HttpError(404, "Page not found.");
       }
