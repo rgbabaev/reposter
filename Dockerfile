@@ -29,7 +29,10 @@ COPY --from=build /app/shared/package.json ./shared/package.json
 COPY --from=build /app/shared/dist ./shared/dist
 COPY --from=build /app/client/package.json ./client/package.json
 COPY --from=build /app/client/dist ./client/dist
-RUN mkdir -p /data/telegram /config && chown -R node:node /data /config && chmod 700 /data /data/telegram /config
+RUN mkdir -p /data/telegram /config \
+    && chown -R node:node /data \
+    && chmod 700 /data /data/telegram \
+    && chmod 711 /config
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 CMD ["node", "-e", "const fs=require('node:fs'); const c=JSON.parse(fs.readFileSync(process.env.MONITOR_CONFIG,'utf8')); const h=c.bind==='::1'?'[::1]':'127.0.0.1'; fetch('http://'+h+':'+c.port+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]

@@ -21,6 +21,10 @@ The executable reads `config.json` from its own directory. Set `MONITOR_CONFIG` 
 
 ## Setup from source
 
+To run with Docker, follow the [Docker Compose setup](docs/operations.md#docker-compose).
+
+### Native Node.js
+
 Requires Node.js 24.19.0 (`.nvmrc`).
 
 ```sh
