@@ -110,6 +110,43 @@ The proxy must overwrite `X-Forwarded-Proto` and `X-Forwarded-For`, preserve the
 
 ## Optional container
 
+### Docker Compose
+
+From the checkout, prepare the private configuration and data directory for a new installation.
+
+```sh
+install -m 600 config.example.json config.json
+install -d -m 700 data
+```
+
+Set the password, Telegram credentials, and SMTP settings in `config.json`. Use these values for the container paths and local listener.
+
+```json
+{
+  "bind": "0.0.0.0",
+  "port": 3000,
+  "publicOrigin": "http://127.0.0.1:3011",
+  "databasePath": "/data/monitor.sqlite",
+  "sessionPath": "/data/telegram/session"
+}
+```
+
+Run Compose as the owner of the configuration and data. The UID and GID overrides let the container read the private configuration and write to `data/`.
+
+```sh
+export MONITOR_UID="$(id -u)" MONITOR_GID="$(id -g)"
+docker compose run --rm --build monitor node server/dist/cli.js
+docker compose up -d --wait
+```
+
+Scan the Telegram QR in the terminal, then open `http://127.0.0.1:3011` after startup. For an existing installation, stop the old process before reusing its data directory. With an authorized session at the configured path, skip the QR command and run `docker compose up -d --build --wait`.
+
+For reauthorization, run `docker compose stop monitor` before repeating the QR command. After editing `config.json`, apply it with `docker compose up -d --force-recreate --wait`. The host `data/` directory persists across recreation.
+
+Set `MONITOR_CONFIG_FILE` and `MONITOR_DATA_DIR` to use other host paths. Set `MONITOR_HOST_IP` or `MONITOR_HOST_PORT` to change the published address or port, and update `publicOrigin` to match browser access. Keep the port on loopback when using a host HTTPS proxy.
+
+### Standalone Docker
+
 Build the pinned image:
 
 ```sh
@@ -138,7 +175,7 @@ For a bridged container behind a host HTTPS proxy, change these fields in a copy
 }
 ```
 
-Keep the other required fields from the full example. The proxy IP above is illustrative: configure the actual source address seen from your chosen Docker network. A host proxy reaching a published container port commonly appears as the bridge gateway. A proxy container has its own network IP. Trust only the exact proxy addresses. Publish the HTTP port on host loopback and let the HTTPS proxy reach it.
+Keep the other required fields from the full example. The proxy IP above is illustrative: configure the actual source address seen from your chosen Docker network. A host proxy reaching a published container port commonly appears as the bridge gateway. A proxy container has its own network IP. Trust only the exact proxy addresses. For the mapping below, point the host HTTPS proxy upstream to `http://127.0.0.1:3011`.
 
 ```sh
 install -d -m 700 /srv/personal-monitor/data/telegram
@@ -153,7 +190,7 @@ docker run --rm -it --init \
   personal-monitor:local node server/dist/cli.js
 
 docker run -d --init --name personal-monitor --restart unless-stopped \
-  -p 127.0.0.1:3000:3000 \
+  -p 127.0.0.1:3011:3000 \
   --mount type=bind,src=/srv/personal-monitor/data,dst=/data \
   --mount type=bind,src=/srv/personal-monitor/container-config.json,dst=/config/config.json,readonly \
   personal-monitor:local

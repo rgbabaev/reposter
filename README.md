@@ -4,6 +4,10 @@ Monitor Telegram chats and forum topics with text and attachment rules. Receive 
 
 ## Setup
 
+To run with Docker, follow the [Docker Compose setup](docs/operations.md#docker-compose).
+
+### Native Node.js
+
 Requires Node.js 24.19.0 (`.nvmrc`).
 
 ```sh

@@ -17,6 +17,7 @@ Disposable databases, UI fixtures and simulated SMTP; no automated suite or CI.
 | Recovery | Buffered restart, incomplete/interleaved albums, forum/topic deduplication, rollback and temporary-content cleanup passed. |
 | Email | Retry persistence, restart recovery, escaping, stable Message-ID, incident grouping and non-recursive alerts passed with simulated SMTP. |
 | Operation | Health/login, crash recovery, exclusive data lock, graceful shutdown and retention passed. Non-root container restart preserved mounted data. |
+| Docker Compose | Image build, loopback health and login, and SQLite persistence across container recreation passed with disposable settings. The one-off container used the same non-root identity, read-only configuration, and data mount. |
 | UI | Chromium 154 at 390×844 and 320px: setup, editing, match details, delivery, settings and logout passed; no overflow. Labels, focus, 44px targets and visibility-aware polling checked. |
 
 ## Corrections verified
