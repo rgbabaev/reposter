@@ -162,3 +162,9 @@ TypeScript, production build and all six publication-link regressions pass. Disp
 TypeScript, production build and all 34 backend tests pass. Five new regressions verify queued/failed cancellation unlocks deletion while retaining pause state, remaining messages, posts and history; running/uncertain states remain protected.
 
 Disposable authenticated API and Chromium/WebKit checks pass state messages, blocked controls, confirmation dismissal/acceptance, cancellation followed by deletion, stale-state errors and 320/390/900px layouts. Existing application data was inspected read-only; cancellation/deletion checks used fixtures without Telegram calls.
+
+## Telegram connection diagnostics (task 48)
+
+TypeScript, production build and all 34 backend regressions pass. Nine disposable checks cover startup stages, quiet polling, signal counters, connection failure/retry/recovery, real GramJS flood-wait errors, stalled startup and recovery calls, discovery/history failures, bounded safe error causes, transport logging and shutdown cancellation. GramJS raw error output stays disabled.
+
+Read-only inspection confirmed repeated connection incidents, but historical records cannot establish their cause. The running instance was left in place; diagnostics activate after restart. No live Telegram or SMTP calls were made during validation.

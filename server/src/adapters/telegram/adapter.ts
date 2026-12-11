@@ -19,6 +19,7 @@ import { NotificationError, type NotificationRequest, PublicationError, type Pub
 import type { PublicationDestination } from "@monitor/shared";
 import { publishTelegram, verifyTelegramPublication } from "./publication.js";
 import { telegramPublicationMessageUrl } from "./message-links.js";
+import { TelegramDiagnostics, telegramErrorDetails } from "./diagnostics.js";
 export class TelegramConnector implements Connector {
   readonly accountId = "telegram";
   readonly publicationMessageUrl = telegramPublicationMessageUrl;
@@ -28,11 +29,19 @@ export class TelegramConnector implements Connector {
   private failures = 0;
   private timer?: ReturnType<typeof setInterval>;
   private connecting = false;
+  private attempts = 0;
   private stopped = false;
   private cancellation = new AbortController();
   private onConnected: () => void = () => {};
   protected signal: (id: string) => void = () => {};
   protected report: (code: string) => void = () => {};
+  private diagnostics = new TelegramDiagnostics(() => ({
+    state: this.status().state,
+    connecting: this.connecting,
+    transportConnected: !!this.client?.connected,
+    retryAt: this.status().retryAt,
+    dataCenterId: this.client?.session.dcId,
+  }));
   constructor(protected config: Config) {}
   status(): ConnectorStatus {
     return {
@@ -64,6 +73,7 @@ export class TelegramConnector implements Connector {
     this.onConnected = onConnected;
     this.stopped = false;
     this.cancellation = new AbortController();
+    this.diagnostics.start();
     await this.connect();
     if (this.stopped) return;
     this.timer = setInterval(() => {
@@ -79,38 +89,48 @@ export class TelegramConnector implements Connector {
     if (this.connecting || this.stopped) return;
     this.connecting = true;
     this.state = "connecting";
+    this.diagnostics.event("connection_attempt", { attempt: ++this.attempts });
     try {
       if (!this.client) {
-        this.client = makeClient(this.config);
+        this.client = makeClient(this.config, this.diagnostics.logger);
         this.client.onError = async (error) => {
-          if (!this.stopped) this.report(this.providerError(error).code);
+          if (this.stopped) return;
+          const failure = this.providerError(error);
+          this.diagnostics.event("background_error", {
+            code: failure.code, ...telegramErrorDetails(error),
+          });
+          this.report(failure.code);
         };
       }
-      await abortable(this.client.session.load(), this.cancellation.signal);
-      if (!this.client.session.authKey)
+      const client = this.client;
+      await this.diagnostics.run("session_load", () =>
+        abortable(client.session.load(), this.cancellation.signal));
+      if (!client.session.authKey)
         throw new ProviderError("TELEGRAM_AUTH");
-      await abortable(this.client.connect(), this.cancellation.signal);
+      await this.diagnostics.run("transport_connect", () =>
+        abortable(client.connect(), this.cancellation.signal));
       if (this.stopped) {
-        await this.client.destroy();
+        await client.destroy();
         return;
       }
-      await abortable(
-        this.client.invoke(new Api.updates.GetState()),
+      await this.diagnostics.run("authorization", () => abortable(
+        client.invoke(new Api.updates.GetState()),
         this.cancellation.signal,
-      );
-      for await (const _dialog of abortableItems(
-        this.client.iterDialogs({}),
-        this.cancellation.signal,
-      )) {
-        /* rebuild provider-only access-hash cache after restart */
-      }
+      ));
+      await this.diagnostics.run("dialog_cache", async () => {
+        for await (const _dialog of abortableItems(
+          client.iterDialogs({}),
+          this.cancellation.signal,
+        )) {}
+      });
       if (this.stopped) {
-        await this.client.destroy();
+        await client.destroy();
         return;
       }
       this.state = "connected";
       this.failures = 0;
       this.retryAt = 0;
+      this.diagnostics.event("connection_ready");
       this.installEvents();
       this.onConnected();
     } catch (error) {
@@ -124,6 +144,11 @@ export class TelegramConnector implements Connector {
         (failure.retryAfterSeconds
           ? failure.retryAfterSeconds * 1000
           : Math.min(300_000, 5000 * 2 ** Math.min(this.failures++, 6)));
+      this.diagnostics.event("connection_retry_scheduled", {
+        code: failure.code,
+        retryInMs: Math.max(0, this.retryAt - Date.now()),
+        ...telegramErrorDetails(error),
+      });
     } finally {
       this.connecting = false;
     }
@@ -135,7 +160,10 @@ export class TelegramConnector implements Connector {
     this.client.addEventHandler(async (event) => {
       if (this.stopped) return;
       const id = event.message.chatId?.toString();
-      if (id) this.signal(id);
+      if (id) {
+        this.diagnostics.signal();
+        this.signal(id);
+      }
     }, new NewMessage({}));
   }
   protected ready(): TelegramClient {
@@ -177,6 +205,7 @@ export class TelegramConnector implements Connector {
   }
   async stop() {
     this.stopped = true;
+    this.diagnostics.stop();
     this.cancellation.abort(new ProviderError("TELEGRAM_STOPPED"));
     if (this.timer) clearInterval(this.timer);
     await this.client?.destroy();
@@ -184,10 +213,10 @@ export class TelegramConnector implements Connector {
   }
   async findMatchImages(request: MatchImageRequest, signal: AbortSignal) {
     try {
-      return await findTelegramMatchImages(
+      return await this.diagnostics.run("find_match_images", () => findTelegramMatchImages(
         this.ready(), request,
         AbortSignal.any([signal, this.cancellation.signal, AbortSignal.timeout(20000)]),
-      );
+      ));
     } catch (error) {
       throw this.providerError(error);
     }
@@ -197,17 +226,17 @@ export class TelegramConnector implements Connector {
     variant: "preview" | "full", signal: AbortSignal,
   ) {
     try {
-      return await downloadTelegramMatchImage(
+      return await this.diagnostics.run("download_match_image", () => downloadTelegramMatchImage(
         this.ready(), externalSourceId, externalItemId, variant,
         AbortSignal.any([signal, this.cancellation.signal, AbortSignal.timeout(20000)]),
-      );
+      ));
     } catch (error) {
       throw this.providerError(error);
     }
   }
   async sendNotification(request: NotificationRequest, signal: AbortSignal) {
     try {
-      await sendTelegramReport(
+      await this.diagnostics.run("send_notification", () => sendTelegramReport(
         this.ready(),
         request,
         AbortSignal.any([
@@ -215,7 +244,7 @@ export class TelegramConnector implements Connector {
           this.cancellation.signal,
           AbortSignal.timeout(20000),
         ]),
-      );
+      ));
     } catch (error) {
       if (error instanceof NotificationError && error.cause)
         this.providerError(error.cause);
@@ -226,7 +255,8 @@ export class TelegramConnector implements Connector {
   }
   async publish(request: PublicationRequest, recordIds: (ids: string[]) => void) {
     try {
-      return await publishTelegram(this.ready(), request, this.cancellation.signal, recordIds);
+      return await this.diagnostics.run("publish", () =>
+        publishTelegram(this.ready(), request, this.cancellation.signal, recordIds));
     } catch (error) {
       if (error instanceof PublicationError && error.cause !== undefined)
         this.providerError(error.cause);
@@ -235,17 +265,20 @@ export class TelegramConnector implements Connector {
   }
   async deletePublication(destination: PublicationDestination, ids: string[]) {
     try {
-      const client = this.ready();
-      const messages = await abortable(client.getMessages(destination.externalId, { ids: ids.map(Number) }), this.cancellation.signal);
-      const present = messages.filter(message => message instanceof Api.Message && ids.includes(String(message.id))).map(message => message.id);
-      if (present.length) await abortable(client.deleteMessages(destination.externalId, present, { revoke: true }), this.cancellation.signal);
+      await this.diagnostics.run("delete_publication", async () => {
+        const client = this.ready();
+        const messages = await abortable(client.getMessages(destination.externalId, { ids: ids.map(Number) }), this.cancellation.signal);
+        const present = messages.filter(message => message instanceof Api.Message && ids.includes(String(message.id))).map(message => message.id);
+        if (present.length) await abortable(client.deleteMessages(destination.externalId, present, { revoke: true }), this.cancellation.signal);
+      });
     } catch (error) {
       throw this.providerError(error);
     }
   }
   async verifyPublication(request: PublicationRequest, ids: string[], since: string) {
     try {
-      await verifyTelegramPublication(this.ready(), request, ids, since, this.cancellation.signal);
+      await this.diagnostics.run("verify_publication", () =>
+        verifyTelegramPublication(this.ready(), request, ids, since, this.cancellation.signal));
     } catch (error) {
       throw this.providerError(error);
     }
@@ -257,10 +290,10 @@ export class TelegramConnector implements Connector {
     const client = this.ready();
     const results: DiscoveredSource[] = [];
     try {
-      for await (const dialog of abortableItems(
+      for await (const dialog of this.diagnostics.iterate("source_discovery", abortableItems(
         client.iterDialogs({}),
         this.cancellation.signal,
-      )) {
+      ))) {
         const entity = dialog.entity;
         if (
           !entity ||
@@ -289,7 +322,7 @@ export class TelegramConnector implements Connector {
             offsetId = 0,
             offsetTopic = 0;
           while (true) {
-            const response = await abortable(
+            const response = await this.diagnostics.run("discover_topics", () => abortable(
               client.invoke(
                 new Api.channels.GetForumTopics({
                   channel: entity,
@@ -300,7 +333,7 @@ export class TelegramConnector implements Connector {
                 }),
               ),
               this.cancellation.signal,
-            );
+            ));
             const topics = response.topics.filter(
               (topic): topic is Api.ForumTopic =>
                 topic instanceof Api.ForumTopic,
@@ -337,10 +370,10 @@ export class TelegramConnector implements Connector {
   }
   async currentPosition(externalSourceId: string): Promise<string> {
     try {
-      const messages = await abortable(
+      const messages = await this.diagnostics.run("current_position", () => abortable(
         this.ready().getMessages(externalSourceId, { limit: 1 }),
         this.cancellation.signal,
-      );
+      ));
       return String(messages[0]?.id || 0);
     } catch (error) {
       throw this.providerError(error);
@@ -356,15 +389,15 @@ export class TelegramConnector implements Connector {
       // history requests on every poll when there is nothing new to recover.
       const upper = Number(await this.currentPosition(externalSourceId));
       if (BigInt(upper) <= BigInt(after)) return;
-      const entity = await abortable(
+      const entity = await this.diagnostics.run("recover_entity", () => abortable(
         client.getEntity(externalSourceId),
         this.cancellation.signal,
-      );
+      ));
       if (entity instanceof Api.Channel) {
-        const full = await abortable(
+        const full = await this.diagnostics.run("recover_channel", () => abortable(
           client.invoke(new Api.channels.GetFullChannel({ channel: entity })),
           this.cancellation.signal,
-        );
+        ));
         if (
           full.fullChat instanceof Api.ChannelFull &&
           full.fullChat.availableMinId &&
@@ -372,10 +405,10 @@ export class TelegramConnector implements Connector {
         )
           this.report("TELEGRAM_HISTORY");
       }
-      for await (const message of abortableItems(
+      for await (const message of this.diagnostics.iterate("recover_history", abortableItems(
         history(client, externalSourceId, after, upper),
         this.cancellation.signal,
-      )) {
+      ))) {
         if (!Number.isFinite(message.date)) {
           yield {
             accountId: this.accountId,

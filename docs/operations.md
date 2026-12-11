@@ -66,6 +66,29 @@ If the session is invalid or revoked, Connectors displays reconnection instructi
 
 In Sources, refresh discovery to see accessible groups, channels, private chats and forum topics. Select only sources the account can access. First enable and re-enable save the current position, excluding earlier messages and disabled periods. Disabling or removing sources preserves existing stored matches; removing a source removes its rules.
 
+## Telegram connection diagnostics
+
+After building, restart the existing instance to enable UTC JSON diagnostics on stderr. Systemd captures these in `journalctl -u personal-monitor --since "1 hour ago"`. For a terminal launch, stop the existing instance first, then capture stderr in a private file:
+
+```sh
+umask 077
+npm start 2>>data/telegram-diagnostics.log
+```
+
+Correlate the failure time with Activity Log and these events:
+
+| Event | Investigation |
+| --- | --- |
+| `operation_started` without `operation_completed` | Check the named startup stage and pending duration in `health` |
+| `operation_failed`, `background_error` | Check `errorCode`, nested `cause`, operation and wait seconds; unrecognized error text is omitted |
+| `transport_closed`, `transport_reconnecting`, `transport_connected` | Follow GramJS reconnection separately from application `connection_attempt` and `connection_ready` |
+| `connection_retry_scheduled` | Check `code`, `retryAt` and `retryInMs`; respect Telegram waits |
+| `health` | Compare completed/failed operation and incoming-signal counters, last success times and pending-operation ages across one-minute samples |
+
+A connected transport with growing pending-operation ages suggests stalled requests. An idle chat can have no signals; successful recovery checks still advance operation counters. Repeated overlapping application and transport reconnection events merit investigation. These indicators do not establish a root cause by themselves.
+
+Diagnostics omit message content, source names/IDs, credentials, session data and raw exceptions. Existing grouped incidents and delivery errors remain in Activity Log. Rotate captured files or use supervisor retention. Keep logs around the next failure and recovery, with their UTC times.
+
 ## SMTP and incidents
 
 Use SMTP with a valid TLS certificate. STARTTLS is mandatory when `secure` is false; certificate verification is never disabled. The worker sends required match fields in plain text and escaped HTML, without media attachments. Each queued job retains its own immutable message snapshot, so deleting a match does not cancel queued delivery. After SMTP acceptance, the job payload is cleared; delivery status remains available.

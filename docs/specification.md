@@ -96,6 +96,8 @@ Record all operational errors. Email each incident and create its Telegram repor
 
 Delete activity events after 30 days. Retain open incidents and pending delivery jobs. Keep secret values and message bodies out of operational logs.
 
+Write Telegram diagnostics as UTC JSON lines to stderr: connection stages, transport reconnects, operation failures, retry timing and a one-minute health summary with pending-operation durations. Emit only recognized error codes and counters; omit raw exceptions, request payloads and session data. Keep grouped Activity incidents for notifications. See [ADR 0034](adr/0034-telegram-connection-diagnostics.md).
+
 ## 7. Web UI and access
 
 Use English, a light theme, Web Awesome controls, clear spacing, and iOS-style navigation. Follow the Web Awesome documentation site’s white surfaces, light borders, compact control typography and restrained blue accents. Design for mobile screens first. Support Safari and Chromium. Use semantic HTML, visible focus, labelled fields, and touch targets of at least 44 CSS pixels. Do not add PWA support, dark mode, or decorative blur effects.
