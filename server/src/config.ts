@@ -1,6 +1,7 @@
 import type { NotificationDestination } from "@monitor/shared";
 import { isIP } from "node:net";
 import { readFileSync, statSync, lstatSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { isSea } from "node:sea";
 import { fileURLToPath } from "node:url";
@@ -30,11 +31,29 @@ export interface Config {
     to: string;
   };
 }
-export const applicationRoot = isSea()
+const singleExecutable = isSea();
+export const applicationRoot = singleExecutable
   ? dirname(process.execPath)
   : fileURLToPath(new URL("../../", import.meta.url));
+
+function defaultConfigPath(): string {
+  const localConfig = resolve(applicationRoot, "config.json");
+  if (!singleExecutable) return localConfig;
+  try {
+    if (lstatSync(localConfig, { throwIfNoEntry: false })) return localConfig;
+  } catch {
+    return localConfig;
+  }
+
+  const xdgConfigHome = process.env.XDG_CONFIG_HOME;
+  const configHome = xdgConfigHome && isAbsolute(xdgConfigHome)
+    ? xdgConfigHome
+    : resolve(homedir(), ".config");
+  return resolve(configHome, "reposter", "config.json");
+}
+
 export function loadConfig(
-  path = process.env.MONITOR_CONFIG || resolve(applicationRoot, "config.json"),
+  path = process.env.MONITOR_CONFIG || defaultConfigPath(),
 ): Config {
   if (!isAbsolute(path))
     throw new Error("MONITOR_CONFIG: must be an absolute path");

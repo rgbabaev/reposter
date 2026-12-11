@@ -12,7 +12,7 @@ The application acquires an exclusive SQLite lock through `.monitor.lock` in the
 
 On GNU/Linux with Node.js 24.19.0, run `npm ci` and `npm run build:sea`. Copy `dist/reposter` to a compatible Linux host of the same architecture. The executable includes Node.js, the server and its dependencies, the compiled browser UI, and SQL migrations.
 
-Create a protected `config.json` beside the executable or set `MONITOR_CONFIG` to its absolute path. Relative database and session paths resolve from the executable's directory. Use absolute paths to reuse data from an existing deployment.
+Create a protected `config.json` beside the executable or at `~/.config/reposter/config.json` for a per-user install. Relative database and session paths resolve from the executable's directory. Use absolute paths to reuse data from an existing deployment.
 
 ```sh
 ./reposter setup:telegram
@@ -31,7 +31,7 @@ sudo journalctl -k -g 'oom-kill|Out of memory|Killed process'
 
 ## Protected file configuration
 
-Start with [config.example.json](../config.example.json). It deliberately contains invalid Telegram placeholders until edited. By default, the application loads `config.json` from the repository root or beside the single executable. Optionally set `MONITOR_CONFIG` to the absolute path of another protected JSON file; this environment variable contains a path, not configuration secrets.
+Start with [config.example.json](../config.example.json). It contains invalid Telegram placeholders until edited. `MONITOR_CONFIG` selects a protected JSON file by absolute path. Otherwise, source installs use `config.json` in the repository root. The Linux executable uses `config.json` beside it if present, then looks for `reposter/config.json` under an absolute `$XDG_CONFIG_HOME` or `~/.config`. Startup and Telegram setup use the same lookup.
 
 | Field | Meaning |
 | --- | --- |
@@ -57,7 +57,7 @@ The API returns only safe configuration status. Credentials and storage paths ar
 
 1. Obtain `api_id` and `api_hash` from [my.telegram.org](https://my.telegram.org). QR login still requires these application credentials.
 2. Configure their values and a private session directory (for example, `data/telegram`). Stop the application before CLI authorization or reconnection.
-3. Run `MONITOR_CONFIG=/absolute/path/config.json npm run setup:telegram` in an interactive terminal. For the executable, use `./reposter setup:telegram` with the same configuration.
+3. Run `npm run setup:telegram` or `./reposter setup:telegram` in an interactive terminal. If you set `MONITOR_CONFIG` at startup, pass the same value to setup.
 4. Open Telegram → Settings → Devices → Link Desktop Device and scan the displayed QR. Expired tokens refresh automatically. Treat the QR as a temporary authorization secret.
 5. Enter the two-step verification password in the terminal if requested. Input is hidden and the password is not saved.
 6. Start the application and check Connectors. Restart should reuse the saved session without login.

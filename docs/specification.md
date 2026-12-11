@@ -126,6 +126,8 @@ Run one application process. Start recovery and email workers without browser ac
 
 Support a regular Node.js process, an optional container, and a Linux single executable that includes the server, browser UI, SQL migrations, and Telegram setup CLI. Keep protected configuration external. Store the database and session on a persistent local volume. Do not run two instances against the same data directory. Basic backup is an operator action: stop the process and copy the data directory. Automated backup and restore are later work.
 
+Use `MONITOR_CONFIG` as an absolute config path override. The Linux executable uses adjacent `config.json` first, then `reposter/config.json` under an absolute `$XDG_CONFIG_HOME` or `~/.config`. The regular Node.js process defaults to `config.json` in the checkout root.
+
 ## 9. Phase 2: publication
 
 Create a reusable post in the UI with formatted text and uploaded images. Posts contain content only; select destinations in schedules. The Posts page links to schedule creation with its post preselected. Use schedule Run Now for immediate publication. Publish from the personal account to one group or forum topic per schedule. Import from existing Telegram messages is later work.

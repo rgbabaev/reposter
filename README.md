@@ -17,7 +17,27 @@ Edit `config.json` with your web login password, Telegram API ID and hash, and S
 
 Run `./reposter setup:telegram` in an interactive terminal. Scan the QR code in **Telegram → Settings → Devices → Link Desktop Device** and enter your Telegram two-step verification password if prompted. Then run `./reposter`, open the configured `publicOrigin`, and sign in.
 
-The executable reads `config.json` from its own directory. Set `MONITOR_CONFIG` to an absolute path to use a different file. Keep the config, database, and Telegram session when replacing the executable. For a local build, use Node.js 24.19.0, run `npm ci` and `npm run build:sea`, and place `dist/reposter` and `config.example.json` in your deployment directory. See [single-executable deployment](docs/operations.md#single-executable-deployment).
+The executable uses `config.json` beside it when present. Set `MONITOR_CONFIG` to an absolute path to override the lookup. Keep the config, database, and Telegram session when replacing the executable. For a local build, use Node.js 24.19.0, run `npm ci` and `npm run build:sea`, and place `dist/reposter` and `config.example.json` in your deployment directory. See [single-executable deployment](docs/operations.md#single-executable-deployment).
+
+### Install for your Linux user
+
+Run Reposter under your own account. These paths follow the [XDG Base Directory Specification](https://specifications.freedesktop.org/basedir/).
+
+| Path | Contents |
+| --- | --- |
+| `~/.local/bin/reposter` | Executable |
+| `~/.config/reposter/config.json` | Configuration |
+| `~/.local/state/reposter/` | SQLite database and `telegram/session` |
+
+If there is no `config.json` beside the executable, it looks for the user config above. An absolute `$XDG_CONFIG_HOME` replaces `~/.config` for this lookup.
+
+To move an existing installation, stop the old instance and copy `config.json` and the contents of `data/` to the locations above. Update `databasePath` and `sessionPath` with full paths such as `/home/alex/.local/state/reposter/monitor.sqlite` and `/home/alex/.local/state/reposter/telegram/session`. Keep the config and session files at `0600` and their directories at `0700`.
+
+```sh
+"$HOME/.local/bin/reposter"
+```
+
+An existing valid Telegram session is reused. If you want browser access from this machine only, set `bind` to `127.0.0.1` and use a matching local `publicOrigin`.
 
 ## Setup from source
 
@@ -49,8 +69,8 @@ Use **More → Posts** to create text/image posts and publish now. Use **More �
 
 ## Configuration
 
-- Defaults to the repository’s `config.json`; override with `MONITOR_CONFIG=/absolute/path/config.json`.
-- Relative `databasePath` and `sessionPath` values resolve from the repository root. The example uses gitignored `data/`.
+- Source installs use `config.json` in the repository root. `MONITOR_CONFIG=/absolute/path/config.json` overrides lookup in every deployment.
+- Relative `databasePath` and `sessionPath` values resolve from the repository root or the executable’s directory.
 - Config and session files require mode `0600`; the session directory requires `0700`.
 
 ## Commands
