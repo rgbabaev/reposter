@@ -18,7 +18,6 @@ import type { TelegramNotificationWorker } from "./telegram-notifications.js";
 import type { Schedules } from "./schedules.js";
 export class Api {
   private auth: Auth;
-  private matchImages: MatchImages;
   private publicationApi?: PublicationApi;
   constructor(
     private config: Config,
@@ -29,9 +28,9 @@ export class Api {
     publications?: Publications,
     schedules?: Schedules,
     private telegramNotifications?: TelegramNotificationWorker,
+    private matchImages = new MatchImages(store, connector),
   ) {
     this.auth = new Auth(config, store);
-    this.matchImages = new MatchImages(store, connector);
     if (publications && schedules)
       this.publicationApi = new PublicationApi(publications, schedules);
   }

@@ -6,6 +6,7 @@ import type {
   Rule,
   RuleInput,
   Match,
+  MatchImage,
   MatchPage,
   IncomingItem,
   NotificationJob,
@@ -17,8 +18,15 @@ import type {
 } from "@monitor/shared";
 import { HttpError } from "./http.js";
 import type { TelegramNotificationTarget } from "./config.js";
+import type { PreparedMatchImages } from "./match-images.js";
 import { Storage } from "./db.js";
 export const now = () => new Date().toISOString();
+export interface MatchPlan {
+  item: IncomingItem;
+  sources: Source[];
+  matching: Rule[];
+  images?: PreparedMatchImages;
+}
 export class Store {
   constructor(
     public readonly db: Storage,
@@ -228,6 +236,39 @@ export class Store {
   removeRule(id: string) {
     this.db.run("DELETE FROM rules WHERE id=?", id);
   }
+  canCreateMatch(item: IncomingItem): boolean {
+    return (
+      !this.isNotificationReport(item) &&
+      !this.db.get(
+        "SELECT 1 FROM match_keys WHERE account_id=? AND external_id=? AND identity=?",
+        item.accountId,
+        item.externalSourceId,
+        item.identity,
+      )
+    );
+  }
+  saveMatchImageRefs(matchId: string, refs: MatchImage[]) {
+    refs.forEach(({ externalItemId }, ordinal) =>
+      this.db.run(
+        "INSERT INTO match_image_refs VALUES(?,?,?)",
+        matchId,
+        externalItemId,
+        ordinal,
+      ),
+    );
+  }
+  private saveMatchImages(matchId: string, prepared: PreparedMatchImages) {
+    this.saveMatchImageRefs(matchId, prepared.refs);
+    for (const image of prepared.images)
+      this.db.run(
+        "INSERT INTO match_saved_images VALUES(?,?,?,?,?)",
+        matchId,
+        image.externalItemId,
+        image.variant,
+        image.mimeType,
+        image.data,
+      );
+  }
   /** The caller supplies every participating source. No await or external call inside this transaction. */
   commitItem(
     item: IncomingItem,
@@ -235,6 +276,7 @@ export class Store {
     matching: Rule[],
     albumId?: string,
     withinTransaction = false,
+    images?: PreparedMatchImages,
   ): boolean {
     const work = () => {
       let created = false;
@@ -285,6 +327,7 @@ export class Store {
             JSON.stringify(match),
             match.matchedAt,
           );
+          if (images) this.saveMatchImages(match.id, images);
           this.queueNotifications("match", match, match.id);
           created = true;
         }
@@ -309,7 +352,7 @@ export class Store {
     return withinTransaction ? work() : this.db.transaction(work);
   }
   commitBatch(
-    plans: { item: IncomingItem; sources: Source[]; matching: Rule[] }[],
+    plans: MatchPlan[],
     externalId: string,
     through: string,
   ) {
@@ -321,6 +364,7 @@ export class Store {
           plan.matching,
           plan.item.albumId,
           true,
+          plan.images,
         );
       this.db.run(
         "DELETE FROM recovery_items WHERE account_id=? AND external_id=? AND position<=?",

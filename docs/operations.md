@@ -92,9 +92,9 @@ Restart after building to apply migrations and start workers. Migration 012 rest
 
 Matched Messages and match details load image thumbnails as they become visible. Click a thumbnail for an enlarged image; use Zoom in/out, Fit, Previous/Next, arrow keys or Escape. Retry controls handle temporary failures. Viewing requires the normal authenticated session.
 
-Monitoring and notifications still use metadata/text only. The UI downloads JPEG, PNG, GIF or WebP images on demand, up to 1 MiB per preview and 10 MiB per enlarged image, with two concurrent downloads. A persistent 100 MiB least-recently-used cache can serve viewed images while Telegram is disconnected. It is a cache, not a media archive: evicted, deleted or inaccessible originals may be unavailable. Removing a source keeps matched images; deleting a match removes its references/cache.
+New matches download supported JPEG, PNG, GIF and WebP images from Telegram before committing the match to SQLite. The app keeps those copies until you delete the match, including after restart or source removal. Preview and enlarged-image limits are 1 MiB and 10 MiB, with two concurrent downloads. The database grows as matches with images accumulate.
 
-Migration 010 preserves existing matches. New album snapshots retain each image's message ID. Older albums use a bounded 100-message lookup near the saved position or message time; some old/deleted images may remain unavailable. No image content is analyzed or attached to email/Telegram reports.
+If an image download fails, the match still saves. The viewer can fetch missing images and images from older matches into the separate 100 MiB cache, which evicts least recently used copies. Older album snapshots may need a bounded 100-message lookup. The app does not analyze images or attach them to reports.
 
 ## Notification channel switches
 

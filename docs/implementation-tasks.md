@@ -345,3 +345,9 @@ Local verification for tasks 18–19 and the remaining operator checklist: [upda
 
 - [x] Deduplicate GramJS session rows by marked peer ID and retain polling state only for enabled sources.
 - Check: replay repeated peer responses and unmonitored chat updates under a small heap limit, verify existing session files load, and smoke-test the rebuilt executable.
+
+### 51. Save images with new matches
+
+- [x] Download supported images after rule evaluation and commit them with the match, delivery jobs and processing position. Retain them until match deletion.
+- [x] Keep the existing image routes and on-demand cache for older matches and failed downloads.
+- Regression tests cover albums, offline access after restart, download failures and deletion.
