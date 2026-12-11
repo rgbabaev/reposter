@@ -7,6 +7,7 @@ import { TelegramConnector } from "./adapters/telegram/adapter.js";
 import { TelegramNotificationWorker } from "./telegram-notifications.js";
 import { EmailWorker } from "./email.js";
 import { Monitor } from "./monitor.js";
+import { MatchImages } from "./match-images.js";
 import { Sources } from "./sources.js";
 import { Serial } from "./serial.js";
 import { Api } from "./api.js";
@@ -49,7 +50,14 @@ async function main() {
     email.wake();
     telegramNotifications.wake();
   };
-  const monitor = new Monitor(store, connector, serial, wakeNotifications);
+  const matchImages = new MatchImages(store, connector);
+  const monitor = new Monitor(
+    store,
+    connector,
+    serial,
+    wakeNotifications,
+    matchImages,
+  );
   const publications = new Publications(store, connector, wakeNotifications);
   const schedules = new Schedules(store, publications);
   const api = new Api(
@@ -61,6 +69,7 @@ async function main() {
     publications,
     schedules,
     telegramNotifications,
+    matchImages,
   );
   const server = createServer((req, res) => {
     void api.handle(req, res);
