@@ -339,3 +339,8 @@ Local verification for tasks 18–19 and the remaining operator checklist: [upda
 - [x] Bundle server dependencies, browser assets, migrations, and the Telegram setup CLI into one Node.js 24 SEA.
 - [x] Build and upload Linux x64 and ARM64 archives with GitHub Actions. Document binary setup in the README.
 - Check: run outside the checkout with an empty `PATH`, verify UI and API responses, apply migrations to a fresh database, and reuse a database from the regular Node.js build.
+
+### 50. Fix memory growth during Telegram monitoring
+
+- [x] Deduplicate GramJS session rows by marked peer ID and retain polling state only for enabled sources.
+- Check: replay repeated peer responses and unmonitored chat updates under a small heap limit, verify existing session files load, and smoke-test the rebuilt executable.

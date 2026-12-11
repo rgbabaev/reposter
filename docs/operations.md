@@ -21,6 +21,14 @@ Create a protected `config.json` beside the executable or set `MONITOR_CONFIG` t
 
 Use the setup command for initial authorization or reconnecting. Under systemd, set `ExecStart` to the absolute executable path. Keep the configuration, database, and Telegram session on persistent storage.
 
+### Process terminated
+
+`FATAL ERROR: Ineffective mark-compacts near heap limit` means Node.js ran out of JavaScript heap. For a bare `Killed` message, check the kernel journal for a matching process and timestamp to confirm an out-of-memory kill.
+
+```sh
+sudo journalctl -k -g 'oom-kill|Out of memory|Killed process'
+```
+
 ## Protected file configuration
 
 Start with [config.example.json](../config.example.json). It deliberately contains invalid Telegram placeholders until edited. By default, the application loads `config.json` from the repository root or beside the single executable. Optionally set `MONITOR_CONFIG` to the absolute path of another protected JSON file; this environment variable contains a path, not configuration secrets.

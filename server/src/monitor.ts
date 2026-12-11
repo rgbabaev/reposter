@@ -26,17 +26,24 @@ export class Monitor {
     this.tick();
   }
   signal(externalId: string) {
-    this.due.set(externalId, 0);
-    this.tick();
+    this.tick(externalId);
   }
-  private tick() {
-    if (this.stopped || this.connector.status().state !== "connected") return;
-    for (const id of new Set(
+  private tick(signalledId?: string) {
+    if (this.stopped) return;
+    const connected = this.connector.status().state === "connected";
+    if (!connected && signalledId === undefined) return;
+    const enabledIds = new Set(
       this.store
         .sources()
         .filter((s) => s.enabled)
         .map((s) => s.externalId),
-    ))
+    );
+    for (const id of this.due.keys())
+      if (!enabledIds.has(id)) this.due.delete(id);
+    if (signalledId !== undefined && enabledIds.has(signalledId))
+      this.due.set(signalledId, 0);
+    if (!connected) return;
+    for (const id of enabledIds)
       if (
         this.running.size < 3 &&
         !this.running.has(id) &&
