@@ -17,7 +17,7 @@ Edit `config.json` with your web login password, Telegram API ID and hash, and S
 
 Run `./reposter setup:telegram` in an interactive terminal. Scan the QR code in **Telegram → Settings → Devices → Link Desktop Device** and enter your Telegram two-step verification password if prompted. Then run `./reposter`, open the configured `publicOrigin`, and sign in.
 
-The executable uses `config.json` beside it when present. Set `MONITOR_CONFIG` to an absolute path to override the lookup. Keep the config, database, and Telegram session when replacing the executable. For a local build, use Node.js 24.19.0, run `npm ci` and `npm run build:sea`, and place `dist/reposter` and `config.example.json` in your deployment directory. See [single-executable deployment](docs/operations.md#single-executable-deployment).
+The executable uses `config.json` beside it when present. Set `MONITOR_CONFIG` to an absolute path to override the lookup. Keep the config, database, and Telegram session when replacing the executable. For a local build, use Node.js 26.15.0, run `npm ci` and `npm run build:sea`, and place `dist/reposter` and `config.example.json` in your deployment directory. See [single-executable deployment](docs/operations.md#single-executable-deployment).
 
 ### Install for your Linux user
 
@@ -41,7 +41,7 @@ An existing valid Telegram session is reused. If you want browser access from th
 
 ## Setup from source
 
-Requires Node.js 24.19.0 (`.nvmrc`).
+Requires Node.js 26.15.0 (`.nvmrc`).
 
 ```sh
 npm ci

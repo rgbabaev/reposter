@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:24.19.0-bookworm-slim AS build
+FROM node:26.15.0-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 COPY server/package.json server/package.json
@@ -17,7 +17,7 @@ RUN --mount=type=secret,id=proxy_ca \
       NODE_EXTRA_CA_CERTS=/run/secrets/proxy_ca npm prune --omit=dev --ignore-scripts --no-audit --no-fund; \
     else npm prune --omit=dev --ignore-scripts --no-audit --no-fund; fi
 
-FROM node:24.19.0-bookworm-slim AS runtime
+FROM node:26.15.0-bookworm-slim AS runtime
 ENV NODE_ENV=production MONITOR_CONFIG=/config/config.json
 WORKDIR /app
 COPY --from=build /app/package.json /app/package-lock.json ./

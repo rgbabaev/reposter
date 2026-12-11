@@ -9,7 +9,7 @@ User=monitor
 Group=monitor
 WorkingDirectory=/opt/personal-monitor
 Environment=MONITOR_CONFIG=/srv/personal-monitor/config.json
-# Set this to the installed Node.js 24.19.0 binary.
+# Set this to the installed Node.js 26.15.0 binary.
 ExecStart=/usr/bin/node /opt/personal-monitor/server/dist/index.js
 Restart=on-failure
 RestartSec=10
