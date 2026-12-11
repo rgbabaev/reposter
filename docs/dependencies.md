@@ -1,6 +1,6 @@
 # Direct dependencies
 
-All versions are exact and locked by package-lock.json. Runtime: Node.js 24.19.0.
+All versions are exact and locked by package-lock.json. Runtime: Node.js 26.15.0.
 
 - telegram (GramJS): Telegram user-account authorization, discovery, live updates, history, publication and deletion.
 - nodemailer: SMTP delivery using verified TLS.

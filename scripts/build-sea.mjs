@@ -32,7 +32,7 @@ try {
     bundle: true,
     platform: "node",
     format: "cjs",
-    target: "node24",
+    target: "node26",
     define: { "import.meta.url": "undefined" },
     alias: {
       bufferutil: "bufferutil/fallback.js",

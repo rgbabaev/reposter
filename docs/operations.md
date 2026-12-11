@@ -2,7 +2,7 @@
 
 ## Runtime and ownership
 
-Use Node.js **24.19.0**, npm workspaces, `npm ci`, then `npm run build`. Run `node server/dist/index.js` or `npm start` from the checkout. Do not use a development Vite server in production. One application process serves the compiled UI and JSON API and starts recovery and email workers without browser access.
+Use Node.js **26.15.0**, npm workspaces, `npm ci`, then `npm run build`. Run `node server/dist/index.js` or `npm start` from the checkout. Do not use a development Vite server in production. One application process serves the compiled UI and JSON API and starts recovery and email workers without browser access.
 
 Use a dedicated operating-system user. Keep the protected configuration, database, authorized Telegram session and temporary recovery state on persistent **local** storage. The gitignored `data/` directory inside the checkout is supported. New application files are private through umask `0077`; the configuration and session files must have mode `0600`, and the session directory must have mode `0700`.
 
@@ -10,7 +10,7 @@ The application acquires an exclusive SQLite lock through `.monitor.lock` in the
 
 ## Single-executable deployment
 
-On GNU/Linux with Node.js 24.19.0, run `npm ci` and `npm run build:sea`. Copy `dist/reposter` to a compatible Linux host of the same architecture. The executable includes Node.js, the server and its dependencies, the compiled browser UI, and SQL migrations.
+On GNU/Linux with Node.js 26.15.0, run `npm ci` and `npm run build:sea`. Copy `dist/reposter` to a compatible Linux host of the same architecture. The executable includes Node.js, the server and its dependencies, the compiled browser UI, and SQL migrations.
 
 Create a protected `config.json` beside the executable or at `~/.config/reposter/config.json` for a per-user install. Relative database and session paths resolve from the executable's directory. Use absolute paths to reuse data from an existing deployment.
 
